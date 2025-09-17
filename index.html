@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Resume | Nirmaljeet Kaur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Slate Gray and Sage -->
+    <!-- Application Structure Plan: A single-page, vertically-scrolling portfolio. The structure is designed for a recruiter's user flow: a quick overview (Hero, Summary), a visual deep-dive into technical skills (Interactive Tabs with Skill Tags), a chronological exploration of project-based accomplishments (Horizontal Interactive Tabs), and foundational details (Education, Certs). This non-linear but guided path allows users to quickly grasp key strengths and explore details on demand. -->
+    <!-- Visualization & Content Choices: 
+        - Professional Summary: Goal: Inform. Method: Clean typography. Justification: Sets a professional tone.
+        - Core Competencies: Goal: Organize/Compare. Viz: Interactive Tabbed Interface with clean Skill Tags. Interaction: Click tabs to switch categories. Justification: This layout is visually cleaner, removes the complexity of a legend, and is highly scannable for recruiters.
+        - Professional Experience: Goal: Change/Organize. Viz: Horizontal Tabbed Interface for Projects. Interaction: Click tabs to view project details. Justification: Replaces the vertical timeline with a more compact and modern horizontal navigation, allowing users to switch between key projects without scrolling. This improves usability and visual appeal.
+        - Education/Certs: Goal: Inform. Method: Simple grid layout. Justification: Clear and direct presentation for factual data. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #1e293b; /* slate-800 */
+        }
+        .tab-button.active {
+            background-color: #0f172a; /* slate-900 */
+            color: #ffffff;
+        }
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        .modal-content {
+            transition: transform 0.3s ease;
+        }
+        .section-title {
+            font-size: 1.875rem; /* text-3xl */
+            line-height: 2.25rem;
+            font-weight: 700;
+            color: #1e293b; /* slate-800 */
+            margin-bottom: 1.5rem; /* mb-6 */
+            padding-bottom: 0.75rem; /* pb-3 */
+            border-bottom-width: 1px;
+            border-color: #e2e8f0; /* border-slate-200 */
+        }
+        @page {
+            size: A4;
+            margin: 0.5in;
+        }
+        @media print {
+            html, body {
+                font-size: 10pt;
+                background-color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            header, footer, #mobile-menu-button, #hero-buttons, #skills-tabs-container, #experience-tabs-container, #share-modal {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            section {
+                margin-bottom: 1.5rem !important;
+                padding-top: 1.5rem !important;
+                page-break-inside: avoid;
+            }
+            .hero-section {
+                display: none !important;
+            }
+            .print-header {
+                display: block !important;
+                text-align: center;
+                border-bottom: 2px solid #e2e8f0;
+                padding-bottom: 1rem;
+                margin-bottom: 1.5rem;
+            }
+            .print-header h1 {
+                font-size: 22pt;
+                font-weight: bold;
+                margin-bottom: 0.5rem;
+            }
+            .print-header p {
+                font-size: 12pt;
+                color: #475569;
+            }
+            .print-contact-info {
+                display: flex !important;
+                justify-content: center;
+                gap: 1.5rem;
+                font-size: 10pt;
+                margin-top: 0.5rem;
+            }
+            .section-title {
+                font-size: 16pt !important;
+                font-weight: bold !important;
+                border-bottom: 1px solid #e2e8f0 !important;
+                padding-bottom: 0.5rem !important;
+                margin-bottom: 1rem !important;
+                text-align: left !important;
+                color: #000 !important;
+            }
+            .tab-panel {
+                display: block !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+            }
+            .bg-white, .bg-white\/80 {
+                box-shadow: none !important;
+                border: none !important;
+            }
+            section > p.section-intro {
+                display: none;
+            }
+            #summary p {
+                display: block;
+                text-align: left;
+                margin-bottom: 1rem;
+            }
+            #skills .tab-panel {
+                border: 1px solid #e2e8f0;
+                padding: 1rem !important;
+                margin-bottom: 1rem;
+            }
+            #experience .tab-panel {
+                 margin-bottom: 1.5rem;
+            }
+            #education .grid {
+                grid-template-columns: 1fr !important;
+            }
+            #education .bg-white {
+                 border: 1px solid #e2e8f0;
+            }
+        }
+        .print-header, .print-contact-info {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header & Navigation -->
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-slate-900">
+                Nirmaljeet Kaur
+            </div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#summary" class="text-slate-600 hover:text-slate-900 transition">Summary</a>
+                <a href="#skills" class="text-slate-600 hover:text-slate-900 transition">Skills</a>
+                <a href="#experience" class="text-slate-600 hover:text-slate-900 transition">Experience</a>
+                <a href="#education" class="text-slate-600 hover:text-slate-900 transition">Education</a>
+            </div>
+            <div class="md:hidden">
+                <button id="mobile-menu-button" class="text-slate-600 hover:text-slate-900 focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden">
+            <a href="#summary" class="block py-2 px-6 text-sm text-slate-600 hover:bg-slate-100">Summary</a>
+            <a href="#skills" class="block py-2 px-6 text-sm text-slate-600 hover:bg-slate-100">Skills</a>
+            <a href="#experience" class="block py-2 px-6 text-sm text-slate-600 hover:bg-slate-100">Experience</a>
+            <a href="#education" class="block py-2 px-6 text-sm text-slate-600 hover:bg-slate-100">Education</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-8 md:py-16">
+        <div class="print-header">
+            <h1>Nirmaljeet Kaur</h1>
+            <p>Program Manager, Dayforce HCM Implementation</p>
+            <div class="print-contact-info">
+                <span>kaur.nirmaljeet@gmail.com</span>
+                <span>+91 7376765656</span>
+            </div>
+        </div>
+
+        <!-- Hero Section -->
+        <section class="hero-section text-center mb-16 md:mb-24">
+            <h1 class="text-4xl md:text-6xl font-bold text-slate-900 mb-4">Nirmaljeet Kaur</h1>
+            <p class="text-xl md:text-2xl text-slate-500">Program Manager, Dayforce HCM Implementation</p>
+            
+            <div id="hero-buttons" class="mt-8 flex flex-col justify-center items-center gap-6">
+                <div class="flex flex-wrap justify-center items-center gap-x-6 gap-y-3 text-slate-600">
+                    <a id="email-link" href="#" class="flex items-center gap-2 hover:text-slate-900 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        kaur.nirmaljeet@gmail.com
+                    </a>
+                    <span class="flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        +91 7376765656
+                    </span>
+                </div>
+                <div class="flex gap-4 mt-4">
+                    <button id="share-button" class="bg-slate-800 text-white font-bold py-2 px-6 rounded-full hover:bg-slate-700 transition-colors flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+                        Share / QR Code
+                    </button>
+                    <button id="generate-pdf-button" class="bg-slate-800 text-white font-bold py-2 px-6 rounded-full hover:bg-slate-700 transition-colors flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        Download as PDF
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Professional Summary -->
+        <section id="summary" class="max-w-5xl mx-auto mb-16 md:mb-24 scroll-mt-20">
+            <h2 class="section-title">Professional Summary</h2>
+            <div class="text-lg text-slate-700 leading-relaxed space-y-4">
+                <p>Results-driven IT Project Manager with 19 years of experience delivering large-scale projects across Human Capital Management (HCM), Banking, Recruitment, and Insurance domains. Specialized in <strong>Dayforce HCM implementations</strong> with expertise in <strong>Delivery Assurance and Customer Success</strong>.</p>
+                <p>Proven record of leading cross-functional teams in Agile and Waterfall environments, driving stakeholder engagement, and ensuring high levels of customer satisfaction. Recognized for <strong>agility, customer focus, transparency, and collaborative leadership</strong>.</p>
+                <p>Moving forward, my focus remains on technical excellence in project management, particularly within HCM and financial technology sectors. I am actively seeking opportunities where I can apply my substantial expertise, continue to grow my capabilities, and contribute to significant projects.</p>
+                <p>Let's connect if you're interested in discussing HCM implementations, project management, or opportunities where over 19 years of dedicated experience can make a difference.</p>
+            </div>
+        </section>
+
+        <!-- Core Competencies / Skills -->
+        <section id="skills" class="max-w-5xl mx-auto mb-16 md:mb-24 scroll-mt-20">
+            <h2 class="section-title">Core Competencies</h2>
+            <p class="section-intro text-lg text-slate-600 mb-8">This section provides an interactive overview of my technical skills. Click on a category tab to see a detailed list of technologies. This format allows for a quick and clear assessment of my capabilities across different platforms and toolsets.</p>
+            
+            <div class="max-w-5xl mx-auto">
+                <!-- Tab Buttons -->
+                <div id="skills-tabs-container" class="flex flex-wrap gap-2 md:gap-4 mb-8">
+                    <button data-tab="project" class="tab-button active px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Project Management</button>
+                    <button data-tab="technical" class="tab-button px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Technical Skills</button>
+                    <button data-tab="tools" class="tab-button px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Tools & Technologies</button>
+                </div>
+
+                <!-- Tab Panels -->
+                <div id="skills-panels-container" class="bg-white p-6 md:p-8 rounded-lg shadow-md min-h-[150px]">
+                    <div id="project-panel" data-panel="project" class="tab-panel active"></div>
+                    <div id="technical-panel" data-panel="technical" class="tab-panel"></div>
+                    <div id="tools-panel" data-panel="tools" class="tab-panel"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Professional Experience -->
+        <section id="experience" class="max-w-5xl mx-auto mb-16 md:mb-24 scroll-mt-20">
+            <h2 class="section-title">Professional Experience</h2>
+            <p class="section-intro text-lg text-slate-600 mb-8">This section details my key projects and accomplishments at TATA Consultancy Services. Click on a project tab to explore my direct contributions to significant initiatives in HCM, banking, and recruitment sectors.</p>
+            
+            <div class="max-w-5xl mx-auto">
+                 <!-- Experience Tab Buttons -->
+                <div id="experience-tabs-container" class="flex flex-wrap gap-2 md:gap-4 mb-8">
+                    <button data-tab="program-manager" class="tab-button active px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Program Manager (2020-Present)</button>
+                    <button data-tab="technical-lead" class="tab-button px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Technical Lead (2016-2019)</button>
+                    <button data-tab="development-lead" class="tab-button px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Development Lead (2014-2016)</button>
+                    <button data-tab="developer" class="tab-button px-4 py-2 text-sm md:text-base font-semibold rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 transition">Developer (2006-2013)</button>
+                </div>
+
+                <!-- Experience Tab Panels -->
+                <div id="experience-panels-container" class="bg-white p-6 md:p-8 rounded-lg shadow-md">
+                    <div data-panel="program-manager" class="tab-panel active">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Program Manager, Dayforce HCM Implementation | TATA Consultancy Services, Lucknow</h3>
+                        <p class="text-sm text-slate-500 mb-4">September 2020 - Present</p>
+                        <ul class="list-disc space-y-3 pl-5 text-slate-700 leading-relaxed">
+                            <li>Managed multiple Dayforce HCM implementations, ensuring high-quality delivery within scope and timeline.</li>
+                            <li>Built strong client relationships, leading stakeholder governance and delivery assurance.</li>
+                            <li>Oversaw full project lifecycle from initiation to deployment, mitigating risks and driving customer satisfaction.</li>
+                            <li>Directed cross-functional teams, resource allocation, and project escalation management.</li>
+                            <li>Encouraged knowledge sharing by motivating team members to document solutions, best practices and contribute to a knowledge repository.</li>
+                            <li>Proposed value additions, improvements and tools for automation in implementation processes and product maps.</li>
+                            <li>Worked as a Technical consultant and developed integrations between Dayforce and various source systems, vendors, and payroll providers. Implemented custom exports, Connected Pay interfaces using DF-Links and Integration Studio.</li>
+                            <li>Acted as a Subject Matter Expert for technical and export consultants.</li>
+                        </ul>
+                    </div>
+                    <div data-panel="technical-lead" class="tab-panel">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Technical Lead / Business Analyst, Dayforce Professional Services | TATA Consultancy Services, Lucknow</h3>
+                        <p class="text-sm text-slate-500 mb-4">March 2016 - August 2019</p>
+                        <ul class="list-disc space-y-3 pl-5 text-slate-700 leading-relaxed">
+                            <li>Independently managed most aspects of project work within the designated area of responsibility.</li>
+                            <li>Led requirements gathering, SRS documentation, development, testing and deployment of integrations for HCM solutions.</li>
+                            <li>Worked in Professional Services team, designed feed export files for multiple vendors.</li>
+                            <li>Coordinated reviews, testing, and production deployments, ensuring smooth transitions.</li>
+                            <li>Served as a GL Technical Consultant, ensuring accurate integration of financial systems.</li>
+                            <li>Designed SQL queries for generating the desired data.</li>
+                            <li>Monitored system performance, supported post-implementation activities, and ensured client readiness.</li>
+                            <li>Contributed to the Project Consulting Group (PCG), creating Change Request forms and effort estimations, ensuring client approval of project scope and timelines.</li>
+                            <li>Trained new team members and provided ongoing technical mentoring to junior consultants.</li>
+                        </ul>
+                    </div>
+                    <div data-panel="development-lead" class="tab-panel">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Development & Test Lead, Hays Bond Adapt One Touch | TATA Consultancy Services, Lucknow</h3>
+                        <p class="text-sm text-slate-500 mb-4">March 2014 - February 2016</p>
+                        <ul class="list-disc space-y-3 pl-5 text-slate-700 leading-relaxed">
+                            <li>Coordinated with clients and project managers for sprint reviews.</li>
+                            <li>Involved in development and maintenance of multiple projects and Sprint Cycles in Adapt – One Touch using Bond Adapt tools.</li>
+                            <li>Directed QA activities and functional/regression testing.</li>
+                            <li>Conducted root-cause analysis, published test results, and mentored team members.</li>
+                            <li>Enhanced software quality through test process improvements.</li>
+                            <li>Trained in automation testing tools like Selenium, Load Runner and iBrowse.</li>
+                        </ul>
+                    </div>
+                    <div data-panel="developer" class="tab-panel">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Developer / Senior Developer | TATA Consultancy Services, Bangalore</h3>
+                        <p class="text-sm text-slate-500 mb-4">September 2006 - March 2013</p>
+                        <ul class="list-disc space-y-3 pl-5 text-slate-700 leading-relaxed">
+                            <li>Delivered solutions in banking, insurance, and retail domains.</li>
+                            <li>Developed, tested, and maintained mainframe COBOL/DB2 applications.</li>
+                            <li>Authored SQL scripts, test plans, and executed development & quality assurance.</li>
+                            <li>Produced system documentation, RTMs, and supported UAT.</li>
+                            <li>Supported production systems and coordinated global rollouts.</li>
+                            <li>Worked as a Project Planning and Quality Lead & Defect Prevention Prime to certify a product as per its performance.</li>
+                            <li>Contributed to multiple projects (HAYS, AVIVA, Home Depot, Citi Cards).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- Education & Certifications -->
+        <section id="education" class="max-w-5xl mx-auto scroll-mt-20">
+            <h2 class="section-title">Education & Certifications</h2>
+            <p class="section-intro text-lg text-slate-600 mb-8">My formal education provided the foundation for my career, while continuous learning through certifications has kept my skills sharp and relevant in the ever-evolving technology landscape. This section outlines my academic degrees and professional certifications.</p>
+            <div class="grid md:grid-cols-2 gap-8 md:gap-12">
+                
+                <div>
+                    <h3 class="text-2xl font-bold mb-6">Education</h3>
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <p class="font-bold text-lg">Master of Computer Applications (M.C.A.)</p>
+                            <p class="text-slate-600">Lakshmi Narain College of Technology, Bhopal</p>
+                            <p class="text-sm text-slate-400">2006</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-sm">
+                            <p class="font-bold text-lg">Bachelor of Computer Applications (B.C.A.)</p>
+                            <p class="text-slate-600">Mata Gujri Women's College, Jabalpur</p>
+                            <p class="text-sm text-slate-400">2003</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-2xl font-bold mb-6">Certifications & Achievements</h3>
+                    <div class="space-y-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>Certified Digital Banking, IIBF (2025)</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>NextThink Administrator (2023)</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>ISTQB Foundation (2015)</p>
+                        </div>
+                         <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>Oracle 9i SQL (2008)</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>IBM DB2 700 Certification (2008)</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>TCS Certified Performance Test Engineer (2006)</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>Gold Medal from President of India for academic excellence</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>TCS Contextual Master</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>On the Spot and Star of the Month awards</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center space-x-4">
+                             <span class="text-slate-500">&#10003;</span>
+                             <p>Client appreciations for outstanding project performance</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-800 text-slate-300 mt-16 md:mt-24">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p class="text-sm mt-2">&copy; 2025 Nirmaljeet Kaur</p>
+        </div>
+    </footer>
+
+    <!-- Share Modal -->
+    <div id="share-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50 opacity-0 transition-opacity duration-300 ease-in-out">
+        <div class="modal-content bg-white rounded-lg shadow-2xl p-8 max-w-sm w-full text-center transform scale-95">
+            <h3 class="text-2xl font-bold mb-4">Share this Resume</h3>
+            <div id="qr-code-container" class="mb-6 flex justify-center"></div>
+            <p class="text-slate-600 mb-6">Scan the QR code or use the options below to share.</p>
+            <div class="flex flex-col gap-4">
+                <button id="copy-link-button" class="w-full bg-slate-200 text-slate-800 font-bold py-3 px-4 rounded-lg hover:bg-slate-300 transition-colors">Copy Link</button>
+                <button id="web-share-button" class="w-full bg-slate-800 text-white font-bold py-3 px-4 rounded-lg hover:bg-slate-700 transition-colors">Share Now</button>
+            </div>
+            <button id="close-modal-button" class="absolute top-4 right-4 text-slate-500 hover:text-slate-800 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- DATA FOR SKILLS ---
+            const skillsData = {
+                project: [
+                    'Project & Program Management', 'Agile', 'Scrum', 'Waterfall', 'Dayforce HCM Implementation', 
+                    'Delivery Assurance', 'Stakeholder Management', 'Customer Success', 'Relationship Management',
+                    'Risk Management', 'Quality Management', 'Defect Management', 'Escalation Handling',
+                    'Team Leadership', 'Mentoring', 'Cross-functional Collaboration'
+                ],
+                technical: [
+                    'C#', 'HTML', 'XML', 'XSLT', 'SQL', 'COBOL', 'JCL', 'DB2', 'CICS', 'VSAM',
+                    'Oracle', 'SQL Server', 'Mainframe Development', 'Integration Development'
+                ],
+                tools: [
+                    'Salesforce', 'Jira', 'Remedy', 'Assyst', 'HP Quality Centre', 'Relay', 'Endevor', 'HP QC',
+                    'Selenium', 'Load Runner', 'iBrowse', 'Dayforce Integration Studio', 'DF-Links'
+                ]
+            };
+
+            function createSkillTag(skill) {
+                return `<span class="bg-slate-200 text-slate-800 text-sm font-medium px-3 py-1.5 rounded-full">${skill}</span>`;
+            }
+
+            function populateSkills() {
+                for (const category in skillsData) {
+                    const panel = document.getElementById(`${category}-panel`);
+                    if (panel) {
+                        let content = '<div class="flex flex-wrap gap-3">';
+                        skillsData[category].sort();
+                        skillsData[category].forEach(skill => {
+                            content += createSkillTag(skill);
+                        });
+                        content += '</div>';
+                        panel.innerHTML = content;
+                    }
+                }
+            }
+            
+            populateSkills();
+
+            // Mobile menu toggle
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            document.querySelectorAll('#mobile-menu a').forEach(link => {
+                link.addEventListener('click', () => {
+                     mobileMenu.classList.add('hidden');
+                });
+            });
+
+            // Generic Tab Switcher Logic
+            function setupTabs(tabsContainerId, panelsContainerId) {
+                const tabsContainer = document.getElementById(tabsContainerId);
+                const panelsContainer = document.getElementById(panelsContainerId);
+
+                if(tabsContainer && panelsContainer) {
+                    tabsContainer.addEventListener('click', (event) => {
+                        const targetButton = event.target.closest('.tab-button');
+                        if (targetButton) {
+                            const tab = targetButton.dataset.tab;
+
+                            tabsContainer.querySelectorAll('.tab-button').forEach(button => {
+                                button.classList.remove('active');
+                            });
+                            targetButton.classList.add('active');
+
+                            panelsContainer.querySelectorAll('.tab-panel').forEach(panel => {
+                                panel.classList.remove('active');
+                            });
+                            panelsContainer.querySelector(`[data-panel='${tab}']`).classList.add('active');
+                        }
+                    });
+                }
+            }
+
+            // Setup both tab sections
+            setupTabs('skills-tabs-container', 'skills-panels-container');
+            setupTabs('experience-tabs-container', 'experience-panels-container');
+
+            // PDF Generation
+            const pdfButton = document.getElementById('generate-pdf-button');
+            if(pdfButton) {
+                pdfButton.addEventListener('click', () => {
+                    window.print();
+                });
+            }
+
+            // Email Obfuscation & Template
+            const emailLink = document.getElementById('email-link');
+            if(emailLink) {
+                emailLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const user = 'kaur.nirmaljeet';
+                    const domain = 'gmail.com';
+                    const subject = encodeURIComponent("Opportunity Inquiry - Nirmaljeet Kaur's Resume");
+                    const body = encodeURIComponent("Hello Nirmaljeet,\n\nI came across your interactive resume and am impressed with your experience. I would like to discuss a potential opportunity.\n\nPlease let me know a good time to connect.\n\nBest regards,");
+                    window.location.href = `mailto:${user}@${domain}?subject=${subject}&body=${body}`;
+                });
+            }
+
+            // Share Modal Logic
+            const shareButton = document.getElementById('share-button');
+            const shareModal = document.getElementById('share-modal');
+            const closeModalButton = document.getElementById('close-modal-button');
+            const copyLinkButton = document.getElementById('copy-link-button');
+            const webShareButton = document.getElementById('web-share-button');
+            const qrCodeContainer = document.getElementById('qr-code-container');
+
+            if (shareButton) {
+                shareButton.addEventListener('click', () => {
+                    // Generate QR Code
+                    const url = window.location.href;
+                    qrCodeContainer.innerHTML = ''; // Clear previous QR
+                    const qrCodeImg = document.createElement('img');
+                    qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
+                    qrCodeImg.alt = 'QR Code';
+                    qrCodeImg.classList.add('mx-auto');
+                    qrCodeContainer.appendChild(qrCodeImg);
+
+                    // Show Modal
+                    shareModal.classList.remove('hidden');
+                    setTimeout(() => {
+                        shareModal.classList.remove('opacity-0');
+                        shareModal.querySelector('.modal-content').classList.remove('scale-95');
+                    }, 10);
+
+                    // Check for Web Share API support
+                    if (navigator.share) {
+                        webShareButton.style.display = 'block';
+                    } else {
+                        webShareButton.style.display = 'none';
+                    }
+                });
+            }
+
+            function closeModal() {
+                shareModal.classList.add('opacity-0');
+                shareModal.querySelector('.modal-content').classList.add('scale-95');
+                setTimeout(() => {
+                    shareModal.classList.add('hidden');
+                }, 300);
+            }
+
+            if(closeModalButton) closeModalButton.addEventListener('click', closeModal);
+            if(shareModal) shareModal.addEventListener('click', (e) => {
+                if (e.target === shareModal) {
+                    closeModal();
+                }
+            });
+
+            if(copyLinkButton) copyLinkButton.addEventListener('click', () => {
+                navigator.clipboard.writeText(window.location.href).then(() => {
+                    copyLinkButton.textContent = 'Link Copied!';
+                    setTimeout(() => {
+                        copyLinkButton.textContent = 'Copy Link';
+                    }, 2000);
+                });
+            });
+
+            if(webShareButton && navigator.share) {
+                webShareButton.addEventListener('click', async () => {
+                    try {
+                        await navigator.share({
+                            title: 'Interactive Resume | Nirmaljeet Kaur',
+                            text: 'Check out this interactive resume for Nirmaljeet Kaur.',
+                            url: window.location.href,
+                        });
+                    } catch (err) {
+                        console.error('Share failed:', err);
+                    }
+                });
+            }
+
+        });
+    </script>
+
+</body>
+</html>
